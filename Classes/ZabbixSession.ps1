@@ -1,4 +1,4 @@
-class ZabbixSession {
+﻿class ZabbixSession {
 
     # ── Properties ────────────────────────────────────────────────────────────
     [string] $Uri
@@ -14,7 +14,7 @@ class ZabbixSession {
         $this.TokenId  = $TokenId
 
         # SSL bypass: PS7+ supports -SkipCertificateCheck; PS5 needs ServicePointManager.
-        if ([System.Management.Automation.PSVersionInfo]::PSVersion.Major -ge 7) {
+        if ([System.Environment]::Version.Major -ne 4) {
             $this._restArgs = @{ SkipCertificateCheck = $true }
         } else {
             $this._restArgs = @{}
@@ -43,7 +43,7 @@ class ZabbixSession {
         $this.Token   = $Token
         $this.TokenId = $TokenId
 
-        if ([System.Management.Automation.PSVersionInfo]::PSVersion.Major -ge 7) {
+        if ([System.Environment]::Version.Major -ne 4) {
             $this._restArgs = @{ SkipCertificateCheck = $true }
         } else {
             $this._restArgs = @{}
@@ -471,4 +471,31 @@ class ZabbixSession {
         try { $this._Invoke('user.logout', @{}) } catch {}
         $this.Token = $null
     }
+}
+
+# Connect-ZXInstance is defined here (same compilation unit as ZabbixSession) so
+# that [ZabbixSession]::new() is resolvable in both PS 5.1 and PS 7.
+function Connect-ZXInstance {
+    [CmdletBinding(DefaultParameterSetName = 'Credential')]
+    [Alias("Connect-ZXServer")]
+    param (
+        [Parameter(Mandatory = $true)]
+        [string]$Uri,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Credential')]
+        [string]$Username,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Credential')]
+        [string]$Password,
+
+        # Pre-existing API token (Zabbix 5.4+ API tokens or a saved session token).
+        [Parameter(Mandatory = $true, ParameterSetName = 'Token')]
+        [string]$AuthToken,
+
+        [string]$TokenId = (New-Guid).Guid
+    )
+    if ($PSCmdlet.ParameterSetName -eq 'Token') {
+        return [ZabbixSession]::new($Uri, $AuthToken, $TokenId)
+    }
+    return [ZabbixSession]::new($Uri, $Username, $Password, $TokenId)
 }
