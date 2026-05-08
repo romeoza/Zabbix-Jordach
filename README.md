@@ -509,9 +509,8 @@ All looping is transparent — callers receive a single flat array.
 ```
 Zabbix-Jordach/
 ├── Classes/
-│   └── ZabbixSession.ps1      # All API logic
+│   └── ZabbixSession.ps1      # ZabbixSession class + Connect-ZXInstance function
 ├── Public/
-│   ├── Connect-ZXInstance.ps1
 │   ├── ConvertFrom-UnixTimeStamp.ps1
 │   └── ConvertTo-UnixTimeStamp.ps1
 ├── Zabbix-Jordach.psm1
@@ -519,6 +518,20 @@ Zabbix-Jordach/
 ```
 
 Only three functions are exported: `Connect-ZXInstance`, `ConvertTo-UnixTimeStamp`, and `ConvertFrom-UnixTimeStamp`. All other operations are methods on the `ZabbixSession` object returned by `Connect-ZXInstance`.
+
+`Connect-ZXInstance` is defined in `Classes/ZabbixSession.ps1` alongside the class (not in a separate `Public/` file). This is a PS 5.1 requirement: a function that calls `[ZabbixSession]::new()` must be in the same compilation unit as the class definition, otherwise the type cannot be resolved at call time.
+
+---
+
+## PS 5.1 Compatibility
+
+The module is tested on Windows PowerShell 5.1 and PowerShell 7+. Two constraints apply to PS 5.1 that do not affect PS 7:
+
+**UTF-8 BOM required on `ZabbixSession.ps1`.**  PS 5.1 uses the system ANSI codepage when no BOM is present, which corrupts the multi-byte Unicode sequences in comments and silently breaks the class parser. The file is saved with a UTF-8 BOM (`EF BB BF`). If you edit the file and save without a BOM, the class will fail to load on PS 5.1.
+
+**Class and factory function must share a compilation unit.**  `Connect-ZXInstance` lives in `Classes/ZabbixSession.ps1` for this reason. Moving it to a separate file will cause `Unable to find type [ZabbixSession]` when called under PS 5.1, even though the module imports without error.
+
+**`using module` vs `Import-Module`.**  On PS 5.1, `Import-Module` is sufficient for all method calls on the returned session object. `using module` is only needed if you want to reference `[ZabbixSession]` by name as a type in your own script (e.g. for parameter type annotations).
 
 ---
 
