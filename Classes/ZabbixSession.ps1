@@ -97,8 +97,7 @@ class ZabbixSession {
     # $Ids         – the full list of IDs to fan out
     # $IdKey       – the param name that receives the ID slice (e.g. 'hostids')
     # $ChunkSize   – max IDs per request
-    hidden [object[]] _InvokeChunked([string]$Method, [hashtable]$BaseParams,
-                                     [string[]]$Ids, [string]$IdKey, [int]$ChunkSize) {
+    hidden [object[]] _InvokeChunked([string]$Method, [hashtable]$BaseParams, [string[]]$Ids, [string]$IdKey, [int]$ChunkSize) {
         if (-not $Ids -or $Ids.Count -eq 0) { return @() }
 
         $results = [System.Collections.ArrayList]::new()
